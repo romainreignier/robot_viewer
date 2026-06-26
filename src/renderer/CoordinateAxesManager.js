@@ -8,8 +8,107 @@ export class CoordinateAxesManager {
         this.sceneManager = sceneManager;
         this.linkAxesHelpers = new Map();
         this.jointAxesHelpers = new Map();
+        this.linkLabelHelpers = new Map();
         this.showAxesEnabled = false;
         this.showJointAxesEnabled = false;
+        this.showLabelsEnabled = false;
+    }
+
+    /**
+     * Create a text label sprite for a link, attached to its threeObject
+     */
+    createLinkLabel(link, linkName, modelSize = 1.0) {
+        if (!link.threeObject) {
+            return null;
+        }
+
+        // Build a canvas texture with the link name
+        const fontSize = 64;
+        const padding = 16;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.font = `${fontSize}px sans-serif`;
+        const textWidth = ctx.measureText(linkName).width;
+        canvas.width = textWidth + padding * 2;
+        canvas.height = fontSize + padding * 2;
+
+        // Re-apply font after resizing canvas (resize resets context state)
+        ctx.font = `${fontSize}px sans-serif`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+
+        // White text with a thin dark outline for readability against any model
+        // color (no background box).
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = fontSize * 0.12;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeText(linkName, canvas.width / 2, canvas.height / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(linkName, canvas.width / 2, canvas.height / 2);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.minFilter = THREE.LinearFilter;
+
+        const material = new THREE.SpriteMaterial({
+            map: texture,
+            depthTest: false,
+            transparent: true
+        });
+        const sprite = new THREE.Sprite(material);
+        sprite.name = `${linkName}_label`;
+        // Render labels on top of geometry
+        sprite.renderOrder = 999;
+        // Exclude labels from raycasting to avoid THREE.Sprite.raycast() to throw without a camera.
+        sprite.raycast = () => {};
+
+        // Scale sprite to a readable, model-relative size while keeping text aspect ratio
+        const labelHeight = Math.max(0.02, Math.min(modelSize * 0.06, 0.15));
+        const aspect = canvas.width / canvas.height;
+        sprite.scale.set(labelHeight * aspect, labelHeight, 1);
+
+        link.threeObject.add(sprite);
+        sprite.visible = this.showLabelsEnabled;
+
+        this.linkLabelHelpers.set(linkName, sprite);
+        return sprite;
+    }
+
+    /**
+     * Show all link name labels
+     */
+    showAllLabels() {
+        this.showLabelsEnabled = true;
+        this.linkLabelHelpers.forEach((label) => {
+            label.visible = true;
+        });
+    }
+
+    /**
+     * Hide all link name labels
+     */
+    hideAllLabels() {
+        this.showLabelsEnabled = false;
+        this.linkLabelHelpers.forEach((label) => {
+            label.visible = false;
+        });
+    }
+
+    /**
+     * Clear all link name labels
+     */
+    clearAllLinkLabels() {
+        this.linkLabelHelpers.forEach((label) => {
+            if (label.parent) {
+                label.parent.remove(label);
+            }
+            if (label.material) {
+                if (label.material.map) {
+                    label.material.map.dispose();
+                }
+                label.material.dispose();
+            }
+        });
+        this.linkLabelHelpers.clear();
     }
 
     /**
@@ -541,6 +640,7 @@ export class CoordinateAxesManager {
     clear() {
         this.clearAllLinkAxes();
         this.clearAllJointAxes();
+        this.clearAllLinkLabels();
     }
 }
 

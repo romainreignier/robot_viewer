@@ -449,6 +449,31 @@ export class UIController {
     }
 
     /**
+     * Setup link names toggle button
+     */
+    setupLinkNamesToggle() {
+        const linkNamesBtn = document.getElementById('toggle-link-names-btn');
+        if (!linkNamesBtn) {
+            return;
+        }
+
+        linkNamesBtn.addEventListener('click', () => {
+            const isChecked = linkNamesBtn.getAttribute('data-checked') === 'true';
+            const newState = !isChecked;
+
+            linkNamesBtn.setAttribute('data-checked', newState.toString());
+            if (newState) {
+                linkNamesBtn.classList.add('active');
+                this.sceneManager.axesManager.showAllLabels();
+            } else {
+                linkNamesBtn.classList.remove('active');
+                this.sceneManager.axesManager.hideAllLabels();
+            }
+            this.sceneManager.redraw();
+        });
+    }
+
+    /**
      * Setup shadow toggle button
      */
     setupShadowToggle() {
@@ -521,6 +546,7 @@ export class UIController {
         this.setupPanelCloseButtons();
         this.setupAxesToggle();
         this.setupJointAxesToggle();
+        this.setupLinkNamesToggle();
         this.setupShadowToggle();
         this.setupLightingToggle();
     }

@@ -228,9 +228,11 @@ export class SceneManager {
 
         // Create local coordinate system for each link (pass model size)
         this.axesManager.clearAllLinkAxes();
+        this.axesManager.clearAllLinkLabels();
         if (model.links) {
             model.links.forEach((link, linkName) => {
                 this.axesManager.createLinkAxes(link, linkName, modelSize);
+                this.axesManager.createLinkLabel(link, linkName, modelSize);
             });
         }
 
